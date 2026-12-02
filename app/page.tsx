@@ -1,69 +1,156 @@
-import Image from "next/image";
+import type { Metadata } from 'next'
+import { PRICE_PER_UNIT_FROM, formatWon } from '@/lib/reservation'
+import { BEFORE_AFTER, GUARANTEES, HERO, PRICE_NOTE, STEPS } from './_landing/content'
+import ReservationProvider, { ReserveButton } from './_landing/ReservationProvider'
+import StickyCtaBar from './_landing/StickyCtaBar'
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: '에어컨레벨업 | 시스템에어컨 분해 세척 · 대당 6만원부터',
+  description: '사전 점검부터 분해·고압세척·시운전까지 책임지는 시스템에어컨 전문 케어. 가정·상가·사무실·학교 무료 견적.',
+}
+
+function env(name: string): string | null {
+  const value = process.env[name]
+  return value && value.trim() ? value.trim() : null
+}
+
+export default function LandingPage() {
+  const phone = env('CONTACT_PHONE')
+  const kakaoUrl = env('KAKAO_CHANNEL_URL')
+  const videoUrl = env('PROMO_VIDEO_URL')
+  const posterUrl = env('PROMO_VIDEO_POSTER')
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    <ReservationProvider phone={phone}>
+      <div className="min-h-dvh bg-white pb-24 text-slate-900">
+        <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/90 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-5">
+            <span className="text-lg font-extrabold tracking-tight text-[#0B2545]">
+              에어컨<span className="text-blue-600">레벨업</span>
+            </span>
+            {phone && (
+              <a href={`tel:${phone}`} className="flex min-h-11 items-center text-sm font-semibold text-slate-700">
+                {phone}
+              </a>
+            )}
+          </div>
+        </header>
+
+        {/* 0. 히어로 & 불안 자극 */}
+        <section className="bg-gradient-to-b from-[#0B2545] to-[#13315C] px-5 pt-10 pb-12 text-white">
+          <div className="mx-auto max-w-3xl">
+            <p className="text-sm font-semibold text-blue-300">{HERO.eyebrow}</p>
+            <h1 className="mt-3 text-[28px] leading-tight font-extrabold whitespace-pre-line sm:text-4xl">{HERO.headline}</h1>
+            <p className="mt-4 text-base leading-relaxed whitespace-pre-line text-slate-200">{HERO.sub}</p>
+
+            <div className="mt-6 inline-flex items-baseline gap-2 rounded-xl bg-white/10 px-4 py-3">
+              <span className="text-sm text-slate-200">대당</span>
+              <span className="text-2xl font-extrabold">{formatWon(PRICE_PER_UNIT_FROM)}</span>
+              <span className="text-sm text-slate-200">부터</span>
+            </div>
+
+            <ReserveButton source="hero" className="mt-6 flex h-14 w-full items-center justify-center rounded-xl bg-blue-500 text-lg font-bold text-white shadow-lg shadow-blue-900/40 sm:w-auto sm:px-10">
+              {HERO.cta}
+            </ReserveButton>
+            <p className="mt-2 text-sm text-slate-300">휴대폰 번호만 남기면 10초 만에 접수됩니다</p>
+
+            {videoUrl && (
+              <video
+                className="mt-8 aspect-[9/16] max-h-[70dvh] w-full rounded-2xl bg-black object-cover sm:aspect-video"
+                src={videoUrl}
+                poster={posterUrl ?? undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+              />
+            )}
+          </div>
+        </section>
+
+        {/* 1~4. 케어 공정 */}
+        <section className="px-5 py-12">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-2xl font-extrabold text-[#0B2545]">세척보다 중요한 건, 순서입니다</h2>
+            <p className="mt-2 text-slate-600">4단계 공정을 빠짐없이 지킵니다.</p>
+            <ol className="mt-8 space-y-4">
+              {STEPS.map((s) => (
+                <li key={s.no} className="rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <p className="text-xs font-bold tracking-widest text-blue-600">{s.no}</p>
+                  <h3 className="mt-1 text-xl font-bold">{s.title}</h3>
+                  <p className="mt-2 leading-relaxed text-slate-600">{s.message}</p>
+                  <ul className="mt-4 flex flex-wrap gap-2">
+                    {s.items.map((item) => (
+                      <li key={item} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">✓ {item}</li>
+                    ))}
+                  </ul>
+                  {s.no === 'STEP 03' && BEFORE_AFTER.length > 0 && (
+                    <div className="mt-5 space-y-4">
+                      {BEFORE_AFTER.map((pair) => (
+                        <figure key={pair.caption}>
+                          <div className="grid grid-cols-2 gap-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={pair.before} alt={`${pair.caption} 세척 전`} className="aspect-square w-full rounded-lg object-cover" loading="lazy" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={pair.after} alt={`${pair.caption} 세척 후`} className="aspect-square w-full rounded-lg object-cover" loading="lazy" />
+                          </div>
+                          <figcaption className="mt-1 text-center text-sm text-slate-500">BEFORE / AFTER · {pair.caption}</figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 가격 */}
+        <section className="bg-slate-50 px-5 py-12">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-2xl font-extrabold text-[#0B2545]">가격은 투명하게</h2>
+            <div className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+              <p className="text-slate-600">시스템에어컨 분해 세척</p>
+              <p className="mt-1 text-3xl font-extrabold text-blue-700">
+                대당 {formatWon(PRICE_PER_UNIT_FROM)}~
+              </p>
+              <p className="mt-3 text-sm text-slate-500">{PRICE_NOTE}</p>
+              <ReserveButton source="price" className="mt-5 h-12 w-full rounded-xl bg-blue-600 font-bold text-white">
+                우리 매장/집 예상 견적 보기
+              </ReserveButton>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. 사후 보장 & 예약 */}
+        <section className="px-5 py-12">
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-2xl font-extrabold text-[#0B2545]">끝까지 책임집니다</h2>
+            <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+              {GUARANTEES.map((g) => (
+                <li key={g.title} className="rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
+                  <p className="font-bold text-[#0B2545]">🛡️ {g.title}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{g.body}</p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-10 rounded-2xl bg-[#0B2545] p-6 text-white">
+              <p className="text-sm text-blue-300">가정 · 상가·사무실 · 학교·공공기관</p>
+              <p className="mt-2 text-xl font-bold">지금 무료 견적 받아보세요</p>
+              <p className="mt-1 text-sm text-slate-300">학교·기관은 견적서와 제출 서류를 함께 보내드립니다.</p>
+              <ReserveButton source="bottom" className="mt-5 h-14 w-full rounded-xl bg-blue-500 text-lg font-bold">
+                {HERO.cta}
+              </ReserveButton>
+            </div>
+          </div>
+        </section>
+
+        <footer className="px-5 py-8 text-center text-xs text-slate-400">© 에어컨레벨업</footer>
+      </div>
+      <StickyCtaBar phone={phone} kakaoUrl={kakaoUrl} />
+    </ReservationProvider>
+  )
 }

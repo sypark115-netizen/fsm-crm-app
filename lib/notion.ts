@@ -200,3 +200,54 @@ export async function updateOrderFields(
   const page = await getClient().pages.update({ page_id: id, properties })
   return mapPageToOrder(page as unknown as NotionPage)
 }
+
+export interface LandingLeadInput {
+  phone: string
+  customerType: CustomerType
+  memo: string
+}
+
+/** 랜딩 1단계 접수: 이름 없이 연락처만으로 '신규문의' 오더를 만든다. */
+export async function createLandingLead(input: LandingLeadInput): Promise<Order> {
+  const trackingToken = randomUUID()
+  const last4 = input.phone.replace(/\D/g, '').slice(-4)
+  const title = `[랜딩] ${last4} - ${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })}`
+  const logLine = `[${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}] 랜딩 예약 접수`
+  const brand: Brand = '에어컨레벨업'
+  const inflowChannel: InflowChannel = '영상랜딩'
+  const page = await getClient().pages.create({
+    parent: { database_id: databaseId() },
+    properties: {
+      [PROPS.title]: { title: [{ text: { content: title } }] },
+      [PROPS.status]: { status: { name: '신규문의' } },
+      [PROPS.brand]: { select: { name: brand } },
+      [PROPS.customerType]: { select: { name: input.customerType } },
+      [PROPS.inflowChannel]: { select: { name: inflowChannel } },
+      [PROPS.customerName]: { rich_text: [] },
+      [PROPS.phone]: { phone_number: input.phone },
+      [PROPS.memo]: { rich_text: [{ text: { content: input.memo } }] },
+      [PROPS.timelineLog]: { rich_text: [{ text: { content: logLine } }] },
+      [PROPS.trackingToken]: { rich_text: [{ text: { content: trackingToken } }] },
+    },
+  })
+  return mapPageToOrder(page as unknown as NotionPage)
+}
+
+/** 랜딩 2단계: 이름·지역·메모를 보강한다. */
+export async function updateLeadDetails(
+  id: string,
+  fields: { customerName?: string; address?: string; memo: string }
+): Promise<Order> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const properties: Record<string, any> = {
+    [PROPS.memo]: { rich_text: [{ text: { content: fields.memo } }] },
+  }
+  if (fields.customerName) {
+    properties[PROPS.customerName] = { rich_text: [{ text: { content: fields.customerName } }] }
+  }
+  if (fields.address) {
+    properties[PROPS.address] = { rich_text: [{ text: { content: fields.address } }] }
+  }
+  const page = await getClient().pages.update({ page_id: id, properties })
+  return mapPageToOrder(page as unknown as NotionPage)
+}
