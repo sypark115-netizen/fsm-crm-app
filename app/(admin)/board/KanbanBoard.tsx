@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/core'
 import { useState } from 'react'
 import type { Order, OrderStatus, Brand } from '@/types/order'
+import { BRANDS } from '@/types/order'
 import { ORDER_STATUSES } from '@/types/order'
 import { fetcher } from '@/lib/fetcher'
 import NewOrderModal from './NewOrderModal'
@@ -67,7 +68,7 @@ export default function KanbanBoard() {
     <div className="p-6">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex gap-2">
-          {(['전체', '아삽24', '에어컨레벨업'] as const).map((brand) => (
+          {(['전체', ...BRANDS] as const).map((brand) => (
             <button
               key={brand}
               onClick={() => setBrandFilter(brand)}

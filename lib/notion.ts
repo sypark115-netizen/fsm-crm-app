@@ -150,6 +150,12 @@ export async function createOrder(input: NewOrderInput): Promise<Order> {
       [PROPS.phone]: { phone_number: input.phone ?? null },
       [PROPS.address]: { rich_text: [{ text: { content: input.address ?? '' } }] },
       [PROPS.trackingToken]: { rich_text: [{ text: { content: trackingToken } }] },
+      ...(input.visitDate ? { [PROPS.visitDate]: { date: { start: input.visitDate } } } : {}),
+      ...(input.quoteAmount !== undefined ? { [PROPS.quoteAmount]: { number: input.quoteAmount } } : {}),
+      ...(input.memo ? { [PROPS.memo]: { rich_text: [{ text: { content: input.memo.slice(0, 1900) } }] } } : {}),
+      ...(input.timelineLog
+        ? { [PROPS.timelineLog]: { rich_text: [{ text: { content: input.timelineLog.slice(0, 1900) } }] } }
+        : {}),
     },
   })
   return mapPageToOrder(page as unknown as NotionPage)
@@ -199,4 +205,24 @@ export async function updateOrderFields(
   }
   const page = await getClient().pages.update({ page_id: id, properties })
   return mapPageToOrder(page as unknown as NotionPage)
+}
+
+/** 온라인 결제 승인 후 결제금액 누적 + 타임라인 기록 (상태는 작업 흐름 유지를 위해 변경하지 않음) */
+export async function recordPayment(id: string, amount: number, note: string): Promise<Order> {
+  const current = await getClient().pages.retrieve({ page_id: id })
+  const order = mapPageToOrder(current as unknown as NotionPage)
+  const logLine = `[${new Date().toLocaleString('ko-KR')}] ${note}`
+  const newLog = trimTimelineLog(order.timelineLog ? `${order.timelineLog}\n${logLine}` : logLine)
+  const page = await getClient().pages.update({
+    page_id: id,
+    properties: {
+      [PROPS.paymentAmount]: { number: (order.paymentAmount ?? 0) + amount },
+      [PROPS.timelineLog]: { rich_text: [{ text: { content: newLog } }] },
+    },
+  })
+  return mapPageToOrder(page as unknown as NotionPage)
+}
+
+export function isNotionConfigured(): boolean {
+  return Boolean(process.env.NOTION_TOKEN && process.env.NOTION_DATABASE_ID)
 }
