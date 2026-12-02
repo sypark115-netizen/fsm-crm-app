@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { CheckCircle2, X, CalendarPlus, MapPinned, CreditCard, Loader2 } from 'lucide-react'
 import { formatWon, type PayMethod, type Quote } from '@/lib/cleanair/pricing'
 import { requestTossPayment, tossClientKey } from './toss'
+import { track } from './analytics'
 
 export interface BookingResult {
   token: string
@@ -66,6 +67,7 @@ export default function BookingModal({ result: r, onClose }: { result: BookingRe
   async function pay() {
     setPaying(true)
     setPayError('')
+    track('InitiateCheckout', { value: r.payNow, eventId: r.token })
     try {
       // 결제키가 없거나 CRM 미연동(데모 예약)이면 결제 흐름만 시뮬레이션
       if (!tossClientKey() || r.demo) {

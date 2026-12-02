@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type Dispatch, type SetStateAction } from 'react'
-import { Minus, Plus, Fan, AirVent, LayoutGrid, Wind, BadgePercent, CalendarDays, MapPin, Smartphone, Loader2, CreditCard, Wallet, Banknote, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { Minus, Plus, Fan, AirVent, LayoutGrid, Wind, BadgePercent, MapPin, Smartphone, Loader2, CreditCard, Wallet, Banknote, type LucideIcon } from 'lucide-react'
 import {
   DEVICES,
   DEPOSIT_AMOUNT,
@@ -16,7 +16,10 @@ import {
   type Quantities,
   type Quote,
 } from '@/lib/cleanair/pricing'
-import { kstDate, TIME_SLOTS, type TimeSlot, type Utm } from '@/lib/cleanair/booking'
+import { type TimeSlot, type Utm } from '@/lib/cleanair/booking'
+import { bookingDates, type Availability } from '@/lib/cleanair/availability'
+import DateSlotPicker from './DateSlotPicker'
+import { track } from './analytics'
 import BookingModal, { type BookingResult } from './BookingModal'
 
 const DEVICE_ICON: Record<DeviceId, LucideIcon> = { stand: Fan, ceiling12: AirVent, ceiling4: LayoutGrid }
@@ -42,10 +45,43 @@ export default function QuoteBooking({ quantities, setQuantities, outdoor, setOu
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<BookingResult | null>(null)
+  const [dates] = useState(() => bookingDates())
+  const [availability, setAvailability] = useState<Availability>({})
+  const [avLoading, setAvLoading] = useState(true)
+  const quoteStarted = useRef(false)
+
+  const refreshAvailability = useCallback(async () => {
+    setAvLoading(true)
+    try {
+      const res = await fetch('/api/cleanair/availability', { cache: 'no-store' })
+      const data = await res.json()
+      setAvailability(data.days ?? {})
+    } catch {
+      /* 조회 실패 시 전부 열린 것으로 보고 접수 단계에서 서버가 최종 확인 */
+    } finally {
+      setAvLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    // 외부 시스템(예약 현황 API) 동기화
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refreshAvailability()
+  }, [refreshAvailability])
+
+  const pickDate = (d: string) => {
+    setVisitDate(d)
+    // 새 날짜에서 기존 시간대가 마감이면 선택 해제
+    if (timeSlot && availability[d] && !availability[d][timeSlot].open) setTimeSlot('')
+  }
 
   const changeQty = (id: DeviceId, delta: number) => {
     const next = { ...quantities, [id]: Math.min(MAX_PER_DEVICE, Math.max(0, quantities[id] + delta)) }
     setQuantities(next)
+    if (!quoteStarted.current && delta > 0) {
+      quoteStarted.current = true
+      track('QuoteStart')
+    }
     setOutdoor((o) => Math.min(o, next.stand + next.ceiling12 + next.ceiling4)) // 실외기는 실내기 대수 이내
   }
 
@@ -73,7 +109,12 @@ export default function QuoteBooking({ quantities, setQuantities, outdoor, setOu
         body: JSON.stringify({ quantities, outdoor, visitDate, timeSlot, region, phone, name, payMethod, utm, website }),
       })
       const data = await res.json()
+      if (res.status === 409) {
+        setTimeSlot('')
+        refreshAvailability()
+      }
       if (!res.ok) throw new Error(data.error ?? '예약 접수에 실패했습니다.')
+      track('Lead', { value: quote.total, eventId: data.token, units: quote.unitCount })
       setResult({ ...data, visitDate, timeSlot, region, phone, payMethod })
     } catch (err) {
       setError(err instanceof Error ? err.message : '예약 접수에 실패했습니다.')
@@ -154,33 +195,15 @@ export default function QuoteBooking({ quantities, setQuantities, outdoor, setOu
         {/* STEP 3 */}
         <Card step="3" title="간편 예약 정보 입력" hint="회원가입 없음" id="booking">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field icon={CalendarDays} label="희망 방문일">
-              <input
-                type="date"
-                value={visitDate}
-                min={kstDate(1)}
-                max={kstDate(90)}
-                onChange={(e) => setVisitDate(e.target.value)}
-                className="w-full min-w-0 bg-transparent outline-none"
-                required
-              />
-            </Field>
-            <div>
-              <p className="mb-1.5 text-sm font-semibold text-slate-700">희망 시간대</p>
-              <div className="grid grid-cols-3 gap-2">
-                {TIME_SLOTS.map((s) => (
-                  <button
-                    type="button"
-                    key={s}
-                    onClick={() => setTimeSlot(s)}
-                    aria-pressed={timeSlot === s}
-                    className={`rounded-xl py-3 text-sm font-bold ring-1 transition ${timeSlot === s ? 'bg-blue-900 text-white ring-blue-900' : 'text-slate-600 ring-slate-300 hover:bg-slate-50'}`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <DateSlotPicker
+              dates={dates}
+              availability={availability}
+              loading={avLoading}
+              visitDate={visitDate}
+              timeSlot={timeSlot}
+              onDate={pickDate}
+              onSlot={setTimeSlot}
+            />
             <Field icon={MapPin} label="방문 지역 (시/구)">
               <input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="예) 수원시 영통구" className="w-full min-w-0 bg-transparent outline-none" maxLength={60} />
             </Field>

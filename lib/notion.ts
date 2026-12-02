@@ -226,3 +226,39 @@ export async function recordPayment(id: string, amount: number, note: string): P
 export function isNotionConfigured(): boolean {
   return Boolean(process.env.NOTION_TOKEN && process.env.NOTION_DATABASE_ID)
 }
+
+/** 방문예정일이 [from, to] 범위인 오더 (예약 슬롯 집계·리마인드용) */
+export async function listOrdersByVisitDate(from: string, to: string): Promise<Order[]> {
+  const dataSourceId = await getDataSourceId()
+  const results: NotionPage[] = []
+  let cursor: string | undefined
+  let hasMore = true
+  while (hasMore) {
+    const response = await getClient().dataSources.query({
+      data_source_id: dataSourceId,
+      start_cursor: cursor,
+      filter: {
+        and: [
+          { property: PROPS.visitDate, date: { on_or_after: from } },
+          { property: PROPS.visitDate, date: { on_or_before: to } },
+        ],
+      },
+    })
+    results.push(...(response.results as unknown as NotionPage[]))
+    hasMore = response.has_more
+    cursor = response.next_cursor ?? undefined
+  }
+  return results.map(mapPageToOrder)
+}
+
+/** 타임라인 로그에 한 줄 추가 */
+export async function appendTimeline(id: string, note: string): Promise<void> {
+  const current = await getClient().pages.retrieve({ page_id: id })
+  const order = mapPageToOrder(current as unknown as NotionPage)
+  const logLine = `[${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}] ${note}`
+  const newLog = trimTimelineLog(order.timelineLog ? `${order.timelineLog}\n${logLine}` : logLine)
+  await getClient().pages.update({
+    page_id: id,
+    properties: { [PROPS.timelineLog]: { rich_text: [{ text: { content: newLog } }] } },
+  })
+}

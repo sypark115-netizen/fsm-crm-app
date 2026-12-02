@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/cron/cleanair-reminders", "schedule": "0 9 * * *" }]
+}

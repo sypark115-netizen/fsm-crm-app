@@ -7,6 +7,7 @@ import type { Utm } from '@/lib/cleanair/booking'
 import ProcessShowcase from './ProcessShowcase'
 import BeforeAfterSlider from './BeforeAfterSlider'
 import QuoteBooking from './QuoteBooking'
+import { track } from './analytics'
 
 export function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -22,6 +23,7 @@ export default function Landing() {
   // 소재별로 링크를 다르게 걸면 랜딩 진입 즉시 해당 기기 견적이 세팅된다.
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search)
+    track('ViewContent', { content_name: 'cleanair-landing', utm_content: sp.get('utm_content') ?? undefined })
     const preset: Quantities = {
       stand: clampQty(sp.get('stand')),
       ceiling12: clampQty(sp.get('c12')),
