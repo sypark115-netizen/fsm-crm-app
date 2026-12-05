@@ -46,28 +46,31 @@ export function FeedSimulator(p: Props) {
   const compact = mode === "list";
   return (
     <div>
-      <div className="mb-2 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2 px-4 sm:px-0">
         <Smartphone className="h-4 w-4 text-pulse" />
-        <h3 className="text-sm font-bold">모바일 홈 피드 시뮬레이터</h3>
-        <span className="text-[11px] text-gray-500">{FEED_WIDTH}px 실측</span>
+        <h3 className="whitespace-nowrap text-sm font-bold">모바일 피드 시뮬레이터</h3>
+        <span className="hidden text-[11px] text-gray-500 sm:inline">{FEED_WIDTH}px 실측</span>
         <div className="ml-auto flex rounded-lg border border-ink-600 p-0.5 text-[11px]">
           {(["home", "list"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`rounded-md px-2 py-0.5 ${mode === m ? "bg-ink-600 text-white" : "text-gray-400"}`}>
+            <button key={m} onClick={() => setMode(m)} className={`whitespace-nowrap rounded-md px-2 py-0.5 ${mode === m ? "bg-ink-600 text-white" : "text-gray-400"}`}>
               {m === "home" ? "홈 피드" : "목록/추천"}
             </button>
           ))}
         </div>
       </div>
-      {/* 실제 기기 폭 360px 고정. 화면이 더 좁으면 가로 스크롤 — 축소 왜곡 없이 진짜 크기로 본다 */}
+      {/* 실제 기기 폭 360px 고정. 폰(sm 미만)에서는 베젤 없이 화면 그대로, 더 좁으면 가로 스크롤 — 축소 왜곡 없이 진짜 크기로 본다 */}
       <div className="overflow-x-auto">
-        <div className="mx-auto w-[372px] overflow-hidden rounded-[28px] border-[6px] border-zinc-800 bg-[#0f0f0f] shadow-2xl">
+        <div className="mx-auto w-[360px] overflow-hidden bg-[#0f0f0f] sm:w-[372px] sm:rounded-[28px] sm:border-[6px] sm:border-zinc-800 sm:shadow-2xl">
           <div className="flex items-center justify-between px-4 py-2 text-[11px] text-zinc-400">
             <span>9:41</span>
             <span className="font-bold text-zinc-200">홈</span>
             <span>5G ▮▮▮</span>
           </div>
           <div className="h-[520px] overflow-y-auto">
-            <DummyCard compact={compact} />
+            {/* 폰에서는 내 시안이 첫 화면에 바로 보이도록 위쪽 비교용 카드를 숨긴다 */}
+            <div className="hidden sm:block">
+              <DummyCard compact={compact} />
+            </div>
             {compact ? (
               <div className="flex gap-2 px-3 py-2">
                 <div className="relative shrink-0">

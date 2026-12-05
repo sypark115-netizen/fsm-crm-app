@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Ban, CheckCircle2, ChevronDown, Star } from "lucide-react";
 import { TriggerBadge } from "@/components/TriggerBadge";
@@ -44,6 +44,16 @@ export function ReviewClient({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openRationale, setOpenRationale] = useState<string | null>(null);
+  const simRef = useRef<HTMLDivElement>(null);
+
+  /** 모바일(1열)에서는 시뮬레이터가 카드 위에 있으므로, 다른 시안을 고르면 시뮬레이터로 올려 바로 확인하게 한다 */
+  function pickVariant(id: string) {
+    if (id === activeId) return;
+    setActiveId(id);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      simRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   const active = variants.find((v) => v.id === activeId);
   const draft = active ? drafts[active.id] : null;
@@ -103,9 +113,9 @@ export function ReviewClient({
   const selected = variants.find((v) => v.reviewStatus === "selected");
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* 좌측: 시안 카드 리스트 */}
-      <section className="space-y-3">
+      <section className="min-w-0 space-y-3">
         {selected && (
           <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
             <CheckCircle2 className="h-4 w-4" /> 최종 채택 완료 —
@@ -121,7 +131,7 @@ export function ReviewClient({
           return (
             <article
               key={v.id}
-              onClick={() => setActiveId(v.id)}
+              onClick={() => pickVariant(v.id)}
               className={`card cursor-pointer p-4 transition ${isActive ? "border-pulse ring-1 ring-pulse/40" : "hover:border-ink-600"} ${v.reviewStatus === "rejected" ? "opacity-50" : ""}`}
             >
               <div className="mb-2 flex items-center gap-2">
@@ -174,10 +184,12 @@ export function ReviewClient({
         })}
       </section>
 
-      {/* 우측: 상단 모바일 시뮬레이터 + 하단 캔버스 에디터 */}
+      {/* 우측: 상단 모바일 시뮬레이터 + 하단 캔버스 에디터.
+          모바일(1열)에서는 section 을 display:contents 로 풀어 순서를 시뮬레이터 → 시안 카드 → 에디터로 바꾼다.
+          데스크톱(lg)에서는 section 이 다시 하나의 sticky 우측 열이 된다. */}
       {active && draft && (
-        <section className="space-y-5 lg:sticky lg:top-[110px] lg:h-fit">
-          <div className="card p-4">
+        <section className="contents lg:sticky lg:top-[110px] lg:block lg:h-fit lg:space-y-5">
+          <div ref={simRef} className="order-first -mx-4 scroll-mt-[110px] border-y border-ink-700 bg-ink-900 py-4 sm:mx-0 sm:rounded-2xl sm:border sm:p-4 lg:order-none">
             <FeedSimulator imageUrl={active.imageUrl} cutout={cutout} text={draft.thumbnailText} layout={draft.layout} title={draft.videoTitle} channelName={channel.name} />
           </div>
           <div className="card p-4">
