@@ -189,7 +189,7 @@ export function ReviewClient({
           데스크톱(lg)에서는 section 이 다시 하나의 sticky 우측 열이 된다. */}
       {active && draft && (
         <section className="contents lg:sticky lg:top-[110px] lg:block lg:h-fit lg:space-y-5">
-          <div ref={simRef} className="order-first -mx-4 scroll-mt-[110px] border-y border-ink-700 bg-ink-900 py-4 sm:mx-0 sm:rounded-2xl sm:border sm:p-4 lg:order-none">
+          <div ref={simRef} className="order-first -mx-4 scroll-mt-[175px] sm:scroll-mt-[110px] border-y border-ink-700 bg-ink-900 py-4 sm:mx-0 sm:rounded-2xl sm:border sm:p-4 lg:order-none">
             <FeedSimulator imageUrl={active.imageUrl} cutout={cutout} text={draft.thumbnailText} layout={draft.layout} title={draft.videoTitle} channelName={channel.name} />
           </div>
           <div className="card p-4">
