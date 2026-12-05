@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #07080c;
+  --color-ink-900: #0d0f16;
+  --color-ink-800: #151823;
+  --color-ink-700: #1f2333;
+  --color-ink-600: #2c3147;
+  --color-pulse: #ff3b5c;
+}
+
+html { color-scheme: dark; }
+body {
+  background: var(--color-ink-950);
+  color: #e5e7eb;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+
+@utility card { @apply rounded-2xl border border-ink-700 bg-ink-900; }
+@utility input {
+  @apply w-full rounded-lg border border-ink-600 bg-ink-800 px-3 py-2 text-sm text-gray-100 placeholder:text-gray-500
+    focus:border-pulse focus:outline-none focus:ring-1 focus:ring-pulse;
+}
+@utility label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-400; }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition
+    disabled:cursor-not-allowed disabled:opacity-40;
+}
+@utility btn-primary { @apply btn bg-pulse text-white hover:bg-pulse/85; }
+@utility btn-ghost { @apply btn border border-ink-600 bg-ink-800 text-gray-200 hover:bg-ink-700; }

@@ -1,0 +1,72 @@
+// SQLite는 enum/Json 컬럼을 쓰지 않고 String으로 저장한다.
+// 허용 값과 JSON 구조는 lib/schemas.ts 의 Zod 스키마가 단일 진실 원천(SSOT)이다.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Channel {
+  id              String    @id @default(cuid())
+  name            String
+  targetAudience  String
+  visionStatement String
+  toneAndManner   String
+  forbiddenRules  String    @default("[]") // JSON: string[]
+  defaultTriggers String    @default("[]") // JSON: PsychTrigger[]
+  createdAt       DateTime  @default(now())
+  projects        Project[]
+}
+
+model Project {
+  id              String     @id @default(cuid())
+  channelId       String
+  channel         Channel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  workingTitle    String
+  sourceSummary   String
+  keyHook         String
+  selectedTrigger String     @default("auto") // curiosity | fear | desire | fun | auto
+  status          String     @default("draft") // draft | reviewing | approved | published
+  createdAt       DateTime   @default(now())
+  variants        Variant[]
+  feedbacks       Feedback[]
+
+  @@index([channelId])
+}
+
+model Variant {
+  id                  String     @id @default(cuid())
+  projectId           String
+  project             Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  thumbnailText       String
+  videoTitle          String
+  visualPrompt        String
+  layoutConfig        String     @default("{}") // JSON: LayoutConfig
+  imageUrl            String     @default("")
+  psychTrigger        String
+  psychRationale      String
+  readabilityWarnings String     @default("[]") // JSON: ReadabilityWarning[]
+  reviewStatus        String     @default("pending") // pending | shortlisted | rejected | selected
+  feedbacks           Feedback[]
+
+  @@index([projectId])
+}
+
+model Feedback {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  variantId     String
+  variant       Variant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  ctrPercent    Float
+  impressions   Int      @default(0)
+  creatorNotes  String   @default("")
+  lessonLearned String   @default("")
+  recordedAt    DateTime @default(now())
+
+  @@index([projectId])
+  @@index([variantId])
+}
