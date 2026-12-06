@@ -42,6 +42,14 @@ export function ThumbnailCanvas({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const bg = useBackground(imageUrl);
+  // 웹폰트가 늦게 로드되면 대체 글꼴로 그린 상태가 남지 않도록 다시 그린다
+  const [fontTick, setFontTick] = useState(0);
+  useEffect(() => {
+    if (!("fonts" in document)) return;
+    const bump = () => setFontTick((n) => n + 1);
+    document.fonts.addEventListener("loadingdone", bump);
+    return () => document.fonts.removeEventListener("loadingdone", bump);
+  }, []);
   const height = Math.round((width * CANVAS_H) / CANVAS_W);
 
   useEffect(() => {
@@ -53,7 +61,7 @@ export function ThumbnailCanvas({
     const ctx = c.getContext("2d");
     if (!ctx) return;
     renderThumbnail(ctx, c.width, c.height, { background: bg, cutout, text, layout });
-  }, [bg, cutout, text, layout, width, height]);
+  }, [bg, cutout, text, layout, width, height, fontTick]);
 
   return <canvas ref={ref} style={{ width, height }} className={className} />;
 }

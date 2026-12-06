@@ -30,10 +30,13 @@ export function ReviewClient({
   channel,
   initialVariants,
   primaryTrigger,
+  onExport,
 }: {
   channel: ChannelDTO;
   initialVariants: VariantDTO[];
   primaryTrigger: PsychTrigger;
+  /** PNG 저장 경로 주입(기본: 브라우저 다운로드) */
+  onExport?: (blob: Blob, fileName: string) => Promise<void>;
 }) {
   const [variants, setVariants] = useState(initialVariants);
   const [activeId, setActiveId] = useState(initialVariants[0]?.id ?? "");
@@ -206,6 +209,7 @@ export function ReviewClient({
               onTitle={(videoTitle) => updateDraft({ videoTitle })}
               onLayout={(layout) => updateDraft({ layout })}
               onCutout={setCutout}
+              onExport={onExport}
               onSave={() => void patch(active.id, { thumbnailText: draft.thumbnailText, videoTitle: draft.videoTitle, layoutConfig: draft.layout })}
             />
           </div>

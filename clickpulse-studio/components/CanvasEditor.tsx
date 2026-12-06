@@ -22,6 +22,8 @@ interface Props {
   onLayout: (l: LayoutConfig) => void;
   onCutout: (c: CutoutLayer | null) => void;
   onSave: () => void;
+  /** 내보낸 PNG 처리 방식 주입(기본: 브라우저 다운로드). 다운로드가 막힌 환경(예: 임베드 데모)에서 대체 저장 경로를 넘긴다. */
+  onExport?: (blob: Blob, fileName: string) => Promise<void>;
 }
 
 function Slider({ label, value, min, max, step, onChange, fmt }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
@@ -63,6 +65,10 @@ export function CanvasEditor(p: Props) {
     setError(null);
     try {
       const blob = await exportPng({ background: bg, cutout: p.cutout, text: p.text, layout: p.layout });
+      if (p.onExport) {
+        await p.onExport(blob, p.fileName);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
