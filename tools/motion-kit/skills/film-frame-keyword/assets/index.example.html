@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  예시 루트 컴포지션: 필름 스트립(0~6s) → 키노트 슬라이드(6~12s).
+  새 프로젝트의 index.html 을 이 구조로 바꾸고, 두 scene 파일을 compositions/ 에 복사한다.
+  키워드 등은 호스트의 data-variable-values 로 장면마다 바꾼다.
+-->
+<html>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="1920" data-height="1080">
+      <div
+        id="film-strip"
+        data-composition-id="film-strip"
+        data-composition-src="compositions/film-strip.html"
+        data-start="0"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        data-variable-values='{"keyword":"골든타임 48시간","subline":"회신은 이틀 안에"}'
+      ></div>
+      <div
+        id="keynote-slide"
+        data-composition-id="keynote-slide"
+        data-composition-src="compositions/keynote-slide.html"
+        data-start="6"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        data-variable-values='{"keyword":"48시간 회신"}'
+      ></div>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
